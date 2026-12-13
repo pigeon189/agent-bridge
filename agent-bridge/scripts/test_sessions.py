@@ -48,7 +48,7 @@ class SessionTests(unittest.TestCase):
 
     def test_distinct_sessions_in_same_harness(self):
         all_ids = set()
-        for harness in ("codex", "dsh", "antigravity"):
+        for harness in ("codex", "dsh", "zcode", "antigravity"):
             with self.subTest(harness=harness):
                 args = [dict(name="同一显示名", harness=harness, session=f"chat-{i}") for i in range(WORKERS)]
                 registered = self.together("register", args)
@@ -97,7 +97,7 @@ class SessionTests(unittest.TestCase):
                     receipt = self.cli("receipt", agent=self.owner, message=mid)
                     expected = set(ids[::2]) if indices.start == 0 else set(ids)
                     self.assertEqual({r["agent_id"] for r in receipt["recipients"] if r["acked_at"]}, expected)
-        self.assertEqual(len(all_ids), 3 * WORKERS)
+        self.assertEqual(len(all_ids), 4 * WORKERS)
 
     def test_shared_session_resumes_one_mailbox_and_checkpoint(self):
         group = self.cli("create", agent=self.owner, title="同一恢复标识")["code"]
@@ -171,7 +171,7 @@ if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     if args.report:
         report = {"passed": result.wasSuccessful(), "tests": result.testsRun, "workers_per_wave": WORKERS,
-                  "harness_labels": ["codex", "dsh", "antigravity"], "transport": "independent local MCP stdio processes plus CLI",
+                  "harness_labels": ["codex", "dsh", "zcode", "antigravity"], "transport": "independent local MCP stdio processes plus CLI",
                   "errors": len(result.errors), "failures": len(result.failures)}
         Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     raise SystemExit(0 if result.wasSuccessful() else 1)

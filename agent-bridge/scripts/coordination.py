@@ -294,7 +294,7 @@ class CoordinationMixin:
                 "requests_you_must_close": [r["message_id"] for r in requests if r["requester"] == agent],
                 "poll_overdue_groups": overdue, "ongoing_projects": ongoing, "owned_live_tasks": own_leases,
                 "next": "sync the relevant group; ack is not a substantive response; checkpoint before ending a turn",
-                "wake_capability": "none; this reminder appears only when a bridge tool is called"}
+                "wake_capability": "opt-in via wake.py; check scheduler status"}
 
     def unread_count(self, agent, gid):
         return self.one("SELECT count(*) AS n FROM deliveries d JOIN messages m ON m.id=d.message_id "
@@ -319,7 +319,7 @@ class CoordinationMixin:
         yield_reason = state.get("state") in ("paused", "waiting_user")
         if yield_reason and state.get("summary") and state.get("next_action") and not obligations["claimed_tasks"] and not obligations["live_locks"]:
             return {"can_end_turn": True, "project_complete": False, "yield_only": True, "remaining": reasons,
-                    "resume": "sync with the same agent ID; no automatic wake-up is provided"}
+                    "resume": "sync with the same agent ID; automatic wake requires an authorized local scheduler"}
         return {"can_end_turn": not reasons, "project_complete": bool(project and project["phase"] == "completed"),
                 "yield_only": False, "remaining": reasons, "obligations": obligations,
                 "next": "process inbox, respond/close requests, work or wait via sync; only initiator calls finish" if reasons else "initiator delivers to user; members may end"}

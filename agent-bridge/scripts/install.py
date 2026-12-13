@@ -68,7 +68,7 @@ def install(source, destinations, home):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", nargs="+", choices=["codex", "dsh", "antigravity"], help="Only these explicitly named harness skill directories.")
+    parser.add_argument("--target", nargs="+", choices=["codex", "dsh", "zcode", "antigravity"], help="Only these explicitly named harness skill directories.")
     parser.add_argument("--destination", action="append", default=[], help="Additional explicitly chosen skill directory, ending in agent-bridge.")
     parser.add_argument("--home", required=True, help="One shared local data directory for every harness.")
     args = parser.parse_args()
@@ -76,6 +76,8 @@ def main():
     for target in args.target or []:
         if target == "codex":
             root = Path(os.environ.get("CODEX_HOME") or str(Path.home() / ".codex"))
+        elif target == "zcode":
+            root = Path.home() / ".zcode"
         elif target == "dsh":
             root = Path.home() / ".dsh"
         else:

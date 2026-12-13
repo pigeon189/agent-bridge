@@ -1,6 +1,12 @@
-# Agent Bridge 1.2.1 完整版
+# Agent Bridge 2.0 开发版
 
-在本机用编号组连接 Codex、dsh、Antigravity 的多个会话。支持定向消息和广播、增量查收、待回复跟踪、项目分工、任务和文件租约、断点恢复及聊天式监控。项目发起者在成员到齐后汇总需求，并负责最终验收和用户交付。
+在本机用编号组连接 Codex、ZCode、dsh、Antigravity 的多个会话。支持定向消息和广播、增量查收、待回复跟踪、项目分工、任务和文件租约、断点恢复及聊天式监控。项目发起者在成员到齐后汇总需求，并负责最终验收和用户交付。
+
+## 可选的定向唤醒
+
+在 Windows 上可用独立调度器恢复 Codex、ZCode 或 dsh 的已有 CLI 会话。默认关闭。请先阅读[绑定、限次授权和停止方法](agent-bridge/references/wake.md)。普通聊天和广播不会触发模型。只读监控面板显示授权余量和运行批次。
+
+启动模型可能产生费用。Codex 已通过本机续话测试。ZCode 和 dsh 的真实模型回复仍待验证。自动化测试不调用模型。
 
 ## 安装或直接运行
 
@@ -8,7 +14,7 @@
 
 ```powershell
 $dataDir = Join-Path $env:USERPROFILE 'Documents\Codex\agent-bridge-data'
-python .\agent-bridge\scripts\install.py --target codex dsh antigravity --home "$dataDir"
+python .\agent-bridge\scripts\install.py --target codex zcode dsh antigravity --home "$dataDir"
 ```
 
 `--target` 后只列出准备安装的宿主。安装器会为所选副本写入相同的数据路径。只从解压目录运行或查看版本时，也可直接使用下列入口。
@@ -44,13 +50,14 @@ $me = (python $cli --home "$dataDir" register --harness codex --name '实现者'
 
 ## 复验
 
-在解压目录运行以下三个入口。测试在指定目录下创建临时 SQLite 库和本机 Python 进程；并发测试每轮启动 8 个 MCP 进程。
+在解压目录运行以下四个入口。测试在指定目录下创建临时 SQLite 库和本机 Python 进程；并发测试每轮启动 8 个 MCP 进程。
 
 ```powershell
 $scratch = Join-Path $env:TEMP 'agent-bridge-loopback'
 python .\agent-bridge\scripts\test_sessions.py --temp-root "$scratch"
 python .\agent-bridge\scripts\test_bridge.py --temp-root "$scratch"
 python .\agent-bridge\scripts\test_monitor.py --temp-root "$scratch"
+python -m unittest discover -s agent-bridge/scripts -p test_wake.py
 ```
 
 本次实测结果见 [验证报告](verification.json)。[SHA256SUMS.txt](SHA256SUMS.txt) 列出包内程序、资源、文档及报告的 SHA-256。

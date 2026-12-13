@@ -16,7 +16,7 @@ import time
 import uuid
 from coordination import CoordinationMixin, COORD_SCHEMA, REQUESTS_VIEW
 
-VERSION = "1.2.1"
+VERSION = "2.0.0"
 KINDS = ["chat", "question", "proposal", "decision", "status", "result", "task"]
 
 
@@ -483,7 +483,7 @@ class Bridge(CoordinationMixin):
                 "journal": self.db.execute("PRAGMA journal_mode").fetchone()[0],
                 "schema_version": self.db.execute("PRAGMA user_version").fetchone()[0],
                 "transport": "local SQLite; CLI or MCP stdio; no network listener",
-                "wake": "cooperative polling only; does not launch or wake other harnesses"}
+                "wake": "optional local scheduler: scripts/wake.py status"}
 
 
 def field(typ, description, **kwargs):
@@ -506,7 +506,7 @@ def spec(description, required, **properties):
 
 SPECS = {
     "register": spec("Register a unique local agent identity. A stable nonempty harness+session resumes the original identity after interruption.", "name harness",
-                     name=S("Display name.", 200), harness=S("Harness name, e.g. codex, dsh, antigravity.", 100), session=field("string", "Stable key UNIQUE to this actual agent conversation; never share across agents.", maxLength=500)),
+                     name=S("Display name.", 200), harness=S("Harness name, e.g. codex, zcode, dsh, antigravity.", 100), session=field("string", "Stable key UNIQUE to this actual agent conversation; never share across agents.", maxLength=500)),
     "create": spec("Create an automatically numbered communication group and join its creator.", "agent title", agent=A,
                    title=S("Group purpose.", 500), workspace=S("Optional absolute workspace directory.", 4000),
                    mode=field("string", "Default chat; choose project for sustained work with kickoff and delivery checks.", enum=["chat", "project"]),

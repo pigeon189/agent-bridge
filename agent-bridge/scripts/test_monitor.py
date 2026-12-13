@@ -17,7 +17,7 @@ import unittest
 from bridge import Bridge, SCHEMA
 from monitor import MonitorError, MonitorServer, ReadOnlyStore, running_state
 
-TEMP_ROOT = None
+TEMP_ROOT = tempfile.gettempdir()
 SCRIPT = Path(__file__).resolve().with_name("monitor.py")
 
 

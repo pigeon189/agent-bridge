@@ -193,6 +193,11 @@ class ReadOnlyStore:
             if len(watch_parts) > 500:
                 raise MonitorError("Too many watched messages")
             watched = list(dict.fromkeys(number(x, low=1) for x in watch_parts))
+            if g and {"wake_rules","wake_control","wake_log"}.issubset(tables):
+                g["wake"] = dict(db.execute("""SELECT paused,
+                    (SELECT coalesce(sum(remaining),0) FROM wake_rules WHERE gid=? AND expires>?) AS remaining,
+                    (SELECT count(DISTINCT batch) FROM wake_log WHERE gid=? AND result='running') AS busy
+                    FROM wake_control""",(selected,time.time(),selected)).fetchone())
             return {"groups": groups, "selected": self.detail(db, tables, g) if g else None,
                     "messages": self.messages(db, tables, selected, params) if g else {"items": [], "cursor": 0, "has_older": False},
                     "receipt_updates": self.receipts(db, selected, watched) if g else {},

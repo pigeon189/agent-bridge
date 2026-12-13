@@ -16,7 +16,7 @@ import time
 import unittest
 
 SCRIPT = Path(__file__).resolve().with_name("bridge.py")
-TEMP_ROOT = None
+TEMP_ROOT = tempfile.gettempdir()
 
 
 def run_process(home, action, *, script=SCRIPT, success=True, **args):

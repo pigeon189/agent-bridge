@@ -1,49 +1,16 @@
 {
-  "release": "1.2.1",
-  "validated_on": "2026-12-01",
+  "release": "2.0.0",
+  "validated_on": "2026-12-13",
   "platform": "win32",
-  "python": "3.14.7",
+  "python": "3.12.9",
   "passed": true,
   "suites": {
     "bridge": 28,
     "sessions": 3,
-    "monitor": 13
+    "monitor": 13,
+    "wake": 7
   },
-  "total_tests": 44,
-  "concurrency": {
-    "independent_mcp_processes_per_wave": 8,
-    "harness_labels": [
-      "codex",
-      "dsh",
-      "antigravity"
-    ],
-    "distinct_named_sessions": 24,
-    "sessions_per_harness": 8,
-    "one_shared_session": {
-      "registrations": 8,
-      "agent_ids": 1,
-      "group_memberships_added": 1
-    },
-    "claims_per_concurrent_role_task_file": 1,
-    "checked": [
-      "定向环形投递",
-      "相同幂等键按发送者隔离",
-      "广播逐成员确认",
-      "共享身份的已读与断点"
-    ]
-  },
-  "integration": {
-    "upgrade": "1.2.0 → 1.2.1",
-    "isolated_installs": 3,
-    "database_schema": 2,
-    "confirmed": [
-      "恢复旧会话和组",
-      "第三方私下咨询继续待答",
-      "发给提问者的答复可关闭原问题",
-      "监控 HTML、JS、CSS、图标与回执 API",
-      "仅发起者交付",
-      "SQLite 完整性与外键检查"
-    ]
-  },
-  "method": "实测采用独立本机 CLI/MCP Python 进程、临时安装目录、隔离数据库及随机回环端口；未调用真实 harness 模型。"
+  "total_tests": 51,
+  "method": "python -m unittest discover -s agent-bridge/scripts -v",
+  "scope": "隔离测试，不包含真实模型调用。"
 }
