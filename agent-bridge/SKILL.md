@@ -40,3 +40,7 @@ $group = 'G000003'
 协作者完成任务、提交验证证据、释放占用，再 `checkpoint --state ready_to_finish` 并保持可响应。结束轮次前保存 summary、next_action，检查 `can_end_turn`。为 false 时继续；`yield_only` 表示可恢复的暂停。**发起者核验后执行 `finish`，并亲自在用户会话交付。**
 
 按需查阅 [项目提问、暂停与交付](references/project-flow.md)、[共同编辑与租约](references/cooperation.md) 或 [CLI、MCP 与增量协议](references/interfaces.md)。只需旁观时执行 `scripts/monitor.cmd start`（其他系统用 `python3 <skill>/scripts/monitor.py start`）并向用户提供返回的本机 URL。面板可独立查看实时协商。[监控面板](references/monitor.md)
+
+## 候选与新会话
+
+用户要求选择 Agent 时，先按[候选与新会话](references/wake.md#选择候选与新建会话)查看 models 并核实供应商、完整模型 ID 与思考档位。只有用户明确授权时才调用 new 或绑定自动唤醒。禁止因额度不足自行改用其他模型。

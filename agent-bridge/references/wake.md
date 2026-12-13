@@ -36,3 +36,26 @@ pause 阻止新批次，stop 还会让调度器退出。两者都不强杀在途
 - 使用 codex exec resume 的只读模式、dsh headless 的 read-only、ZCode CLI 的 plan。不会自动放宽文件写入权限，不保证桌面窗口即时刷新。CLI 可能与桌面有不同的模型配置。ZCode 需要 Node.js，默认安装资源目录 E:\ZCode\resources，可用 ZCODE_RESOURCES 覆盖。若 CLI 缺少相邻的内置服务商目录，会复制 CLI 和内置目录文件至共享数据下 wake-runtime。未启用 Suian App MCP。Windows dsh 默认安装于 E:\DSH-Windows，可用 DSH_INSTALL_DIR 覆盖。安装目录变量在启动调度器前设置。
 - Codex 和 dsh 使用标准输入附上最早 10 条通知的前 3000 字，完整内容按原身份 sync。ZCode 需自行 sync。处理后由接收方按确切 ID 确认，调度器不会代为 ACK。新一轮启动不代表任务完成。
 - returned 表示 CLI 正常返回。credentials 检查 headless 账户，balance 检查套餐，unavailable 检查目录和程序。出错后该会话现有额度归零。超时或崩溃遗留的 unknown、running 会阻止自动重投。先核实原会话和进程是否已结束，再运行 & $wake resolve '<batch>' 解除拦截。请手动 sync 处理未读消息，重新授权只接收新消息。不要直接重发付费任务。
+
+## 选择候选与新建会话
+
+在 PowerShell 中用上文的 $wake 查看客户端目录。若 ZCode 的桌面端和 CLI 使用不同目录，先执行 zconfig，指向桌面端的 provider_config.json。它只保存文件路径。本地候选表只存别名、客户端、供应商 ID、模型 ID 和思考强度。不会修改宿主的全局默认模型。已运行的调度器需要重新启动以加载路径变更。
+
+~~~powershell
+& $wake zconfig '<桌面端 provider_config.json 的绝对路径>'
+& $wake models zcode
+& $wake choose zcode coding
+& $wake candidates
+~~~
+
+choose 依次显示供应商、该供应商的模型及配置里声明的思考档位。也可以传入 --provider、--model 和 --effort 明确指定 ID。没有思考档位时省略 --effort。重复使用别名会更新该候选。目录不能证明账户余额或实时可用性。
+
+以下操作会提交真实请求，仅在用户明确同意后执行。new 创建独立会话，使用首条消息使会话持久化。不要在命令行消息中包含凭据。--probe 和 --message 二选一，前者只做简短连通测试。输出的 session 为宿主 ID。新会话不会自动加入项目、占据角色或获得自动执行额度。CLI 会话是否出现在桌面列表取决于宿主。
+
+~~~powershell
+& $wake new coding --cwd (Get-Location).Path --probe
+~~~
+
+向 bind 追加 --candidate coding 固定此时的选择。别名后续修改不会改变旧授权，换模型需重新绑定。ZCode 的已有会话必须与选择的模型、强度和目录一致，否则停止，不自动换线路。ZCode 候选使用本机 app-server，会把消息交给宿主执行，可能使用宿主已有工具权限。请只使用可信、空闲的专用工作区。未指定候选仍使用旧的 CLI 路径。
+
+Codex 从 models_cache.json 列出当前供应商缓存中的模型及思考档位。dsh 当前只显示 headless 默认配置。它们均不枚举其他供应商。ZCode 读取本机 provider_config.json 中的供应商模型排序及选项，依赖支持 session/create、session/resume、session/send 的版本。第三方客户端版本变化可能使目录或会话协议失效。
