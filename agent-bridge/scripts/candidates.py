@@ -48,7 +48,8 @@ def catalog(client):
     if client=='zcode':
         return zcatalog(json.loads(zconfig().read_text(encoding='utf-8-sig'))['config'])
     if client=='dsh':
-        return [dict(provider='headless',label='headless 配置',model='default',levels=[])]
+        return [dict(provider='managed',label='使用 dsh 已保存的凭据',model='default',levels=[]),
+                dict(provider='headless',label='沿用 headless 原配置',model='default',levels=[])]
     root = Path(os.environ.get('CODEX_HOME',Path.home()/'.codex'))
     models = json.loads((root/'models_cache.json').read_text(encoding='utf8'))['models']
     return [dict(provider='default',label='Codex 当前供应商',model=m['slug'],

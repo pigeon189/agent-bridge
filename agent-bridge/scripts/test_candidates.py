@@ -30,6 +30,24 @@ class CandidateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 candidates.verify(snap,dict(self.choice,**{key:'different'}))
 
+    def test_managed_dsh_overlay(self):
+        for sid in (None, 'session-'+str(uuid4())):
+            row = dict(client='dsh',sid=sid,provider='managed',model='default',effort='')
+            candidates.validate('dsh',row)
+            cmd,_ = wake.command(row,'-',None)
+            index = cmd.index('headless')
+            self.assertEqual(cmd[index+1:index+3],['--patch',str(wake.HERE/'dsh-managed.yml')])
+            self.assertIn('read-only',cmd)
+            self.assertEqual('--session-id' in cmd,bool(sid))
+            for provider in (None,'headless'):
+                original,_ = wake.command(dict(row,provider=provider),'-',None)
+                self.assertNotIn('--patch',original)
+
+    def test_managed_overlay_contains_only_three_switches(self):
+        text = (wake.HERE/'dsh-managed.yml').read_text(encoding='utf8')
+        self.assertEqual(text, ''.join('- id: '+name+'\n  disabled: false\n'
+                         for name in ('credentials','authorization','deepseek-account')))
+
     @patch('wake.shutil.which',return_value='codex')
     def test_create_and_resume(self,_):
         for client,prefix in [('codex',''),('dsh','session-')]:

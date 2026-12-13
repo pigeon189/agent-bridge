@@ -4,13 +4,13 @@
 
 ## 候选选择和会话创建
 
-通过 [choose 与 new](agent-bridge/references/wake.md#选择候选与新建会话) 选择模型、指定思考档位并创建独立会话。ZCode 支持选择已配置的供应商，Codex 使用当前供应商的模型目录，dsh 沿用 headless 配置。
+通过 [choose 与 new](agent-bridge/references/wake.md#选择候选与新建会话) 选择模型、指定思考档位并创建独立会话。ZCode 支持选择已配置的供应商，Codex 使用当前供应商的模型目录，dsh 支持[复用已保存凭据](agent-bridge/references/wake.md#dsh-已保存凭据)或沿用 headless 配置。
 
 ## 可选的定向唤醒
 
 在 Windows 上可用独立调度器恢复 Codex、ZCode 或 dsh 的已有 CLI 会话。默认关闭。请先阅读[绑定、限次授权和停止方法](agent-bridge/references/wake.md)。普通聊天和广播不会触发模型。只读监控面板显示授权余量和运行批次。
 
-启动模型可能产生费用。Codex 已通过本机续话测试。ZCode 已用指定模型与思考档位完成新建会话和真实回复测试。dsh 的真实模型回复仍待验证。自动化测试不调用模型。
+启动模型可能产生费用。Codex 已通过本机续话测试。ZCode 已用指定模型与思考档位完成新建会话和真实回复测试。dsh 已用本机保存的凭据完成新建会话和定向唤醒测试。自动化测试不调用模型。
 
 ## 安装或直接运行
 

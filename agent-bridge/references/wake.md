@@ -58,4 +58,25 @@ choose 依次显示供应商、该供应商的模型及配置里声明的思考�
 
 向 bind 追加 --candidate coding 固定此时的选择。别名后续修改不会改变旧授权，换模型需重新绑定。ZCode 的已有会话必须与选择的模型、强度和目录一致，否则停止，不自动换线路。ZCode 候选使用本机 app-server，会把消息交给宿主执行，可能使用宿主已有工具权限。请只使用可信、空闲的专用工作区。未指定候选仍使用旧的 CLI 路径。
 
-Codex 从 models_cache.json 列出当前供应商缓存中的模型及思考档位。dsh 当前只显示 headless 默认配置。它们均不枚举其他供应商。ZCode 读取本机 provider_config.json 中的供应商模型排序及选项，依赖支持 session/create、session/resume、session/send 的版本。第三方客户端版本变化可能使目录或会话协议失效。
+Codex 从 models_cache.json 列出当前供应商缓存中的模型及思考档位。dsh 可选择凭据来源，模型仍由 headless 配置决定。它们均不枚举其他供应商。ZCode 读取本机 provider_config.json 中的供应商模型排序及选项，依赖支持 session/create、session/resume、session/send 的版本。第三方客户端版本变化可能使目录或会话协议失效。
+
+## dsh 已保存凭据
+
+如果桌面模型可用，headless 却报告 MISSING_CREDENTIAL，可在 PowerShell 使用上文的 $wake 保存一个独立候选。
+
+~~~powershell
+& $wake choose dsh dsh-desktop --provider managed --model default
+& $wake candidates
+~~~
+
+新建会话时用该候选名。下一条命令会调用模型，可能计费。
+
+~~~powershell
+& $wake new dsh-desktop --cwd (Get-Location).Path --probe
+~~~
+
+为已有会话授权时，在 bind 命令后添加 --candidate dsh-desktop。旧绑定不会自动切换凭据。若调度器正在运行，应先停止并等进程退出，再用新版本启动并按需恢复。
+
+managed 按 [dsh 官方说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/bundle/headless/README.md#credentials) 用 --patch 为本次进程启用 credentials、authorization 和 deepseek-account。补丁只有三个开关。dsh 自行读取其凭据库，已保存的凭据优先于环境变量。请使用同一系统用户及相同的 DSH_HOME，只在可信工作目录中运行。模型和请求地址沿用 headless 的设置，启动前请核对目标线路。此选项不复制桌面模型清单，不改写 Profile，不会在失败时自动改用其他线路。
+
+需要原行为时用 --provider headless --model default 创建另一候选。未指定候选时也保留原行为。

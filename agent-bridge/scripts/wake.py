@@ -123,7 +123,16 @@ def command(r, prompt, home):
                    str(root/'resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js')]
         else:
             cmd = ['dsh']
-        return cmd+['headless','--json','--permission-mode','read-only']+(['--session-id',sid] if sid else [])+[prompt],env
+        cmd.append('headless')
+        if r.get('provider') == 'managed':
+            overlay = HERE / 'dsh-managed.yml'
+            if not overlay.is_file():
+                raise FileNotFoundError('缺少 dsh 凭据配置文件，请重新安装 Agent Bridge')
+            cmd.extend(['--patch',str(overlay)])
+        cmd.extend(['--json','--permission-mode','read-only'])
+        if sid:
+            cmd.extend(['--session-id',sid])
+        return cmd+[prompt],env
     root = Path(env.get('ZCODE_RESOURCES',r'E:\ZCode\resources'))
     cli = root/'glm/zcode.cjs'
     if not (cli.parent/'provider/zcode-builtin.json').exists():
