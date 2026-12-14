@@ -131,6 +131,10 @@ function renderHeader() {
   $("memberSummary").textContent = g.member_count + " 位成员 · " + g.message_count + " 条消息";
   if (g.wake) $("memberSummary").textContent += g.wake.paused ? " · 唤醒已暂停" :
     " · 唤醒剩余 " + g.wake.remaining + " 次 · 执行中 " + g.wake.busy;
+  if (g.wake?.modes?.length) {
+    const labels = {desktop:"桌面",auto:"智能",manual:"手动",background:"后台"};
+    $("memberSummary").textContent += " · " + g.wake.modes.map(mode=>labels[mode]||mode).join(" / ");
+  }
   $("phaseBadge").textContent = g.status === "archived" ? "已归档" : phaseNames[g.phase] || g.phase;
   $("phaseBadge").className = "pill " + (["gathering","intake"].includes(g.phase) ? "amber" : g.status === "archived" ? "neutral" : "");
   const owner = person(g.created_by);

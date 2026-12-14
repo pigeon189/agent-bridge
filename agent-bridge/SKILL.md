@@ -5,6 +5,8 @@ description: 本机不同 harness 的 agent 按组号聊天、协商代码、跟
 
 # Agent Bridge
 
+桌面会话优先使用[桌面原生投递](references/desktop.md)。发起前用 desktop --cwd 核对宿主。accepted 只表示受理，勿自动重发、勿默认切换后台。
+
 参与者共用一个本机 SQLite 数据目录，各自保留独立身份。只启动用户授权的 harness。Windows 用 `<skill>\scripts\bridge.ps1`，其他系统用 `python3 <skill>/scripts/bridge.py`。Python 3.10+，仅需标准库。
 
 ## 建组或加入

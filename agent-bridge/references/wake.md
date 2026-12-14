@@ -2,6 +2,8 @@
 
 默认关闭。使用本机 Python 3.10+、原有共享数据库和已有的客户端登录。用户只授权组队时不要开启。模型服务可能计费，次数按启动批数计，无法限定单次模型费用。消息正文会进入对应模型上下文。仅在相互信任、使用同一电脑的客户端之间启用，成员 ID 是协作标识，不是账号认证。不要向外部暴露本地数据库。
 
+新建与新绑定默认使用[桌面模式](desktop.md)。下文 CLI 运行说明针对 --mode background。
+
 ## 设置
 
 1. 在各客户端使用 agent-bridge 注册自己的独立身份，加入同一组。正式项目须完成 ready、需求确认和 kickoff。发起者与协作者都可以作为接收方。暂不使用的接收方执行 checkpoint 进入 waiting_peer。waiting_user、paused 和尚未开工的项目不会启动。
@@ -53,7 +55,7 @@ choose 依次显示供应商、该供应商的模型及配置里声明的思考�
 以下操作会提交真实请求，仅在用户明确同意后执行。new 创建独立会话，使用首条消息使会话持久化。不要在命令行消息中包含凭据。--probe 和 --message 二选一，前者只做简短连通测试。输出的 session 为宿主 ID。新会话不会自动加入项目、占据角色或获得自动执行额度。CLI 会话是否出现在桌面列表取决于宿主。
 
 ~~~powershell
-& $wake new coding --cwd (Get-Location).Path --probe
+& $wake new coding --mode background --cwd (Get-Location).Path --probe
 ~~~
 
 向 bind 追加 --candidate coding 固定此时的选择。别名后续修改不会改变旧授权，换模型需重新绑定。ZCode 的已有会话必须与选择的模型、强度和目录一致，否则停止，不自动换线路。ZCode 候选使用本机 app-server，会把消息交给宿主执行，可能使用宿主已有工具权限。请只使用可信、空闲的专用工作区。未指定候选仍使用旧的 CLI 路径。
@@ -72,7 +74,7 @@ Codex 从 models_cache.json 列出当前供应商缓存中的模型及思考档�
 新建会话时用该候选名。下一条命令会调用模型，可能计费。
 
 ~~~powershell
-& $wake new dsh-desktop --cwd (Get-Location).Path --probe
+& $wake new dsh-desktop --mode background --cwd (Get-Location).Path --probe
 ~~~
 
 为已有会话授权时，在 bind 命令后添加 --candidate dsh-desktop。旧绑定不会自动切换凭据。若调度器正在运行，应先停止并等进程退出，再用新版本启动并按需恢复。

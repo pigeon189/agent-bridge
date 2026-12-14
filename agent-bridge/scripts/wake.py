@@ -11,9 +11,10 @@ import time
 import uuid
 
 import candidates
+import desktop
 from bridge import Bridge, group_number
 
-SCHEMA = candidates.SCHEMA + """
+SCHEMA = desktop.SCHEMA + candidates.SCHEMA + """
 CREATE TABLE IF NOT EXISTS wake_rules(
  gid INTEGER, target TEXT, sender TEXT, client TEXT, sid TEXT, cwd TEXT,
  remaining INTEGER, expires REAL, after_id INTEGER, next_at REAL,
@@ -32,7 +33,9 @@ KINDS = ('task','question','result')
 HERE = Path(__file__).resolve().parent
 
 
-def bind(b, gid, target, sender, sid, cwd, limit, minutes, candidate=None):
+def bind(b, gid, target, sender, sid, cwd, limit, minutes, candidate=None, mode="background"):
+    if mode not in desktop.MODES:
+        raise ValueError("运行模式无效")
     path = Path(cwd).resolve(strict=True)
     if not path.is_dir() or not 1 <= limit <= 20 or not 1 <= minutes <= 1440 or sender == target:
         raise ValueError('请核对目录、成员、次数 1–20 和有效期 1–1440 分钟')
@@ -47,9 +50,11 @@ def bind(b, gid, target, sender, sid, cwd, limit, minutes, candidate=None):
             row = b.db.execute('SELECT * FROM candidates WHERE name=? AND client=?',(candidate,client)).fetchone()
             if not row:
                 raise ValueError('未找到对应客户端的候选')
-            candidates.validate(client,row)
+            if mode!='desktop' or client!='zcode':
+                candidates.validate(client,row)
             b.db.execute('INSERT INTO wake_choice VALUES(?,?,?,?,?,?)',
                          (gid,target,sender,row['provider'],row['model'],row['effort']))
+        b.db.execute('INSERT OR REPLACE INTO wake_modes VALUES(?,?,?,?)',(gid,target,sender,mode))
         group = b.db.execute("SELECT workspace FROM groups WHERE id=?",(gid,)).fetchone()
         if group['workspace'] and Path(group['workspace']).resolve()!=path:
             raise ValueError('工作目录必须与组登记的工作区一致')
@@ -66,7 +71,8 @@ def claim(b):
     with b.tx():
         if b.db.execute('SELECT paused FROM wake_control').fetchone()[0]:
             return
-        rules = b.db.execute("""SELECT r.*,c.provider,c.model,c.effort FROM wake_rules r LEFT JOIN wake_choice c USING(gid,target,sender) JOIN groups g ON g.id=r.gid
+        rules = b.db.execute("""SELECT r.*,c.provider,c.model,c.effort,coalesce(m.mode,'background') AS mode
+          FROM wake_rules r LEFT JOIN wake_modes m USING(gid,target,sender) LEFT JOIN wake_choice c USING(gid,target,sender) JOIN groups g ON g.id=r.gid
           LEFT JOIN projects p ON p.group_id=r.gid
           LEFT JOIN member_runtime u ON u.agent_id=r.target AND u.group_id=r.gid
           WHERE g.status='active' AND (p.phase IS NULL OR p.phase='working')
@@ -81,11 +87,13 @@ def claim(b):
           ORDER BY next_at""",(now,now,now-180,now-30)).fetchall()
         for rule in rules:
             r = dict(rule)
+            if r['mode']=='manual':
+                continue
             ids = [row[0] for row in b.db.execute("""SELECT m.id FROM messages m
                 JOIN deliveries d ON d.message_id=m.id AND d.agent_id=m.recipient
                 WHERE m.group_id=? AND m.recipient=? AND m.sender=? AND m.id>?
                 AND d.acked_at IS NULL AND m.kind IN (?,?,?)
-                AND NOT EXISTS (SELECT 1 FROM wake_log WHERE mid=m.id) ORDER BY m.id""",
+                AND NOT EXISTS (SELECT 1 FROM wake_log WHERE mid=m.id) ORDER BY m.id LIMIT 10""",
                 (r['gid'],r['target'],r['sender'],r['after_id'],*KINDS))]
             if not ids:
                 continue
@@ -201,14 +209,24 @@ def tick(b, runner=launch):
                   "若只是连通性测试，直接输出约定的测试回复，不调用工具。其他工作先同步上下文，"
                   "只确认确实已处理的消息，不要自动回复无待办通知。\n" + json.dumps(items,ensure_ascii=False))
     try:
-        result = runner(r,prompt,b.home)
+        if r['mode']=='background':
+            result=runner(r,prompt,b.home)
+        else:
+            result=desktop.route(r,prompt)['status']
+            if result=='offline' and r['mode']=='auto' and r['client']!='codex':
+                result=runner(r,prompt,b.home)
     except (FileNotFoundError,PermissionError):
-        result = 'unavailable'
+        result = 'unavailable' if r['mode']=='background' else 'unknown'
     except Exception:
         result = 'unknown'
     with b.tx():
         b.db.execute('UPDATE wake_log SET result=? WHERE batch=?',(result,r['batch']))
-        if result!='returned':
+        if result in ('busy','offline','unavailable') and r['mode']!='background':
+            # 只有明确未投递才允许恢复额度，重新绑定后不得继承旧批次的额度。
+            b.db.execute('DELETE FROM wake_log WHERE batch=?',(r['batch'],))
+            b.db.execute('UPDATE wake_rules SET remaining=remaining+1 WHERE gid=? AND target=? AND sender=? AND after_id<?',
+                         (r['gid'],r['target'],r['sender'],r['ids'][0]))
+        elif result not in ('returned','accepted'):
             b.db.execute('UPDATE wake_rules SET remaining=0 WHERE client=? AND sid=?',(r['client'],r['sid']))
     return dict(batch=r['batch'],ids=r['ids'],result=result)
 
@@ -225,6 +243,7 @@ def main():
             for key in ('session','cwd'):
                 sub.add_argument('--'+key,required=True)
             sub.add_argument('--candidate')
+            sub.add_argument('--mode',choices=desktop.MODES,default='desktop')
             sub.add_argument('--limit',type=int,default=1)
             sub.add_argument('--minutes',type=int,default=30)
     for name in ('status','pause','resume','once','run','start','stop'):
@@ -235,9 +254,14 @@ def main():
         sub.add_argument('client',choices=list(PATTERNS))
         if name=='choose':
             sub.add_argument('name')
+            sub.add_argument('--desktop-cwd')
             for key in ('provider','model','effort'):
                 sub.add_argument('--'+key,default='')
+    sub = subs.add_parser('desktop')
+    sub.add_argument('--cwd',default=os.getcwd())
+    sub.add_argument('--models',action='store_true')
     sub = subs.add_parser('new')
+    sub.add_argument('--mode',choices=['desktop','auto','background'],default='desktop')
     sub.add_argument('name')
     sub.add_argument('--cwd',required=True)
     mode = sub.add_mutually_exclusive_group()
@@ -259,11 +283,24 @@ def main():
         return
     if config_file.exists():
         os.environ['ZCODE_PERSONAL_PROVIDER_CONFIG_FILE'] = config_file.read_text(encoding='utf8')
+    if op=='desktop':
+        path=str(Path(a.cwd).resolve(strict=True))
+        result=desktop.zcode(dict(cwd=path),op='models') if a.models else {
+            key:desktop.check(key,path) for key in PATTERNS}
+        print(json.dumps(result,ensure_ascii=False))
+        return
     if op=='models':
         print(json.dumps(candidates.catalog(a.client),ensure_ascii=False))
         return
     if op=='choose':
-        candidates.select(db,a)
+        items=None
+        if a.desktop_cwd:
+            if a.client!='zcode':
+                raise ValueError('仅 ZCode 支持桌面目录')
+            items=desktop.zcode(dict(cwd=str(Path(a.desktop_cwd).resolve(strict=True))),op='models').get('models')
+            if not items:
+                raise ValueError('未取得桌面端模型目录')
+        candidates.select(db,a,items)
     if op in ('choose','candidates'):
         print(json.dumps([dict(x) for x in db.execute('SELECT * FROM candidates')],ensure_ascii=False))
         return
@@ -272,13 +309,21 @@ def main():
         if not row:
             raise ValueError('候选不存在')
         client = row['client']
-        candidates.validate(client,row)
+        if a.mode!='desktop' or client!='zcode':
+            candidates.validate(client,row)
         cwd = str(Path(a.cwd).resolve(strict=True))
         if not Path(cwd).is_dir():
             raise ValueError('工作目录无效')
         prompt = 'Reply only BRIDGE75. No tools.' if a.probe else a.message
         if not prompt or not prompt.strip():
             raise ValueError('空会话可能不会保存。请用 --message 指定首条消息或 --probe 测试，可能计费')
+        if a.mode!='background':
+            receipt=desktop.route(dict(row,sid=None,cwd=cwd),prompt)
+            if receipt['status']!='offline' or a.mode!='auto' or client=='codex':
+                print(json.dumps(receipt))
+                if receipt['status']!='accepted':
+                    sys.exit(1)
+                return
         cmd,env = command(dict(row,sid=None),'-',b.home)
         if client=='zcode':
             result = candidates.zrun(cmd,env,cwd,row,prompt=prompt,probe=a.probe)
@@ -298,8 +343,10 @@ def main():
             sys.exit(1)
         return
     if op=='bind':
-        bind(b,group_number(a.group),a.target,a.sender,a.session,a.cwd,a.limit,a.minutes,a.candidate)
+        bind(b,group_number(a.group),a.target,a.sender,a.session,a.cwd,a.limit,a.minutes,a.candidate,a.mode)
     elif op=='revoke':
+        db.execute('DELETE FROM wake_modes WHERE gid=? AND target=? AND sender=?',
+                   (group_number(a.group),a.target,a.sender))
         db.execute('DELETE FROM wake_choice WHERE gid=? AND target=? AND sender=?',
                    (group_number(a.group),a.target,a.sender))
         db.execute('DELETE FROM wake_rules WHERE gid=? AND target=? AND sender=?',
@@ -335,7 +382,7 @@ def main():
             db.execute("DELETE FROM wake_worker WHERE pid=?",(os.getpid(),))
     db.execute("DELETE FROM wake_worker WHERE ping<?",(time.time()-195,))
     print(json.dumps(dict(workers=[dict(x) for x in db.execute('SELECT * FROM wake_worker')],control=db.execute('SELECT paused FROM wake_control').fetchone()[0],
-        rules=[dict(x) for x in db.execute('SELECT * FROM wake_rules LEFT JOIN wake_choice USING(gid,target,sender)')],
+        rules=[dict(x) for x in db.execute('SELECT * FROM wake_rules LEFT JOIN wake_modes USING(gid,target,sender) LEFT JOIN wake_choice USING(gid,target,sender)')],
         recent=[dict(x) for x in db.execute('SELECT * FROM wake_log ORDER BY started DESC LIMIT 20')])))
     b.close()
 

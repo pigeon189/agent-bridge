@@ -1,0 +1,3 @@
+- insert:
+    - id: agent-bridge-desktop
+      name: dsh-agent-bridge-host

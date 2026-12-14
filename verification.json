@@ -9,9 +9,11 @@
     "sessions": 3,
     "monitor": 13,
     "wake": 7,
-    "candidates": 5
+    "candidates": 5,
+    "desktop": 6,
+    "dsh_host": 4
   },
-  "total_tests": 56,
-  "method": "python -m unittest discover -s agent-bridge/scripts -v",
+  "total_tests": 66,
+  "method": "python -m unittest discover -s agent-bridge/scripts -v && node --test agent-bridge/scripts/test_host.mjs",
   "scope": "隔离测试，不包含真实模型调用。"
 }

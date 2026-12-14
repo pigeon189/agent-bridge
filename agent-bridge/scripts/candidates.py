@@ -57,8 +57,8 @@ def catalog(client):
             for m in models if m.get('visibility')!='hide']
 
 
-def validate(client, choice):
-    for m in catalog(client):
+def validate(client, choice, items=None):
+    for m in (catalog(client) if items is None else items):
         if (m['provider'],m['model'])==(choice['provider'],choice['model']):
             if choice['effort'] in (m['levels'] or ['']):
                 return
@@ -76,15 +76,16 @@ def pick(rows, label):
     return rows[n-1][0]
 
 
-def select(db,a):
-    items = catalog(a.client)
+def select(db,a,items=None):
+    if items is None:
+        items = catalog(a.client)
     if not a.provider and not a.model and not a.effort:
         a.provider = pick(list(dict((m['provider'],m['label']) for m in items).items()),'供应商')
         item = pick([(m,m['model']) for m in items if m['provider']==a.provider],'模型')
         a.model = item['model']
         if item['levels']:
             a.effort = pick([(x,x) for x in item['levels']],'思考强度')
-    validate(a.client,vars(a))
+    validate(a.client,vars(a),items)
     db.execute('INSERT OR REPLACE INTO candidates VALUES(?,?,?,?,?)',
                (a.name,a.client,a.provider,a.model,a.effort))
 
