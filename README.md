@@ -2,9 +2,26 @@
 
 在本机用编号组连接 Codex、ZCode、dsh、Antigravity 的多个会话。支持定向消息和广播、增量查收、待回复跟踪、项目分工、任务和文件租约、断点恢复及聊天式监控。项目发起者在成员到齐后汇总需求，并负责最终验收和用户交付。
 
+## 第一次用？让 AI 帮你安装
+
+把**当前分支的链接**发给你的 AI，告诉它「帮我安装 Agent Bridge，先看看我的电脑上有哪些 AI 可以一起工作」。也可以直接说「只接入 Codex 和 ZCode，用手动模式」。
+
+安装助手会引导你选择参与者和工作方式。支持原生交互的客户端可以在同一个任务里完成选择。没有选择框时，直接用一句话回答即可。
+
+| 方式 | 收到任务时会怎样 |
+|---|---|
+| 桌面（推荐） | 在应用里看它工作，绑定任务离线时等待 |
+| 自动 | 优先桌面，支持的客户端离线时尝试后台 |
+| 后台 | 不必打开窗口，桌面可能看不到过程 |
+| 手动 | 消息先留着，等你叫它处理 |
+
+安装不会自动授权模型消费。以后可以说「帮我组建一个开发小组」「打开协作面板」「暂停自动唤醒」或「重新进行新手引导」。
+
+**给执行安装的 AI** 请先阅读[完整安装引导](agent-bridge/references/onboarding.md)，执行 `python agent-bridge/scripts/guide.py discover`。优先使用原生提问工具，在当前任务中等到用户提交再继续。只问未确定的选项，只改用户选中的客户端，完成后检查并说明结果。
+
 ## 桌面实时投递
 
-参见 [Desktop 集成说明](agent-bridge/references/desktop.md)。新建和新绑定默认使用桌面宿主，原有授权不变。支持 dsh 桌面插件、ZCode 的 Suian 网关。Codex 共享服务适配处于实验阶段。使用独立 CLI 时请显式追加 --mode background。
+参见 [Desktop 集成说明](agent-bridge/references/desktop.md)。新建和新绑定沿用安装偏好，未设置时使用桌面宿主，原有授权不变。支持 dsh 桌面插件、ZCode 的 Suian 网关。Codex 共享服务适配处于实验阶段。使用独立 CLI 时请显式追加 --mode background。
 
 ## 候选选择和会话创建
 
@@ -16,13 +33,25 @@
 
 启动模型可能产生费用。Codex 已通过本机续话测试。ZCode 已用指定模型与思考档位完成新建会话和真实回复测试。dsh 已用本机保存的凭据完成新建会话和定向唤醒测试。自动化测试不调用模型。
 
-## 安装或直接运行
+## 手动安装与维护
+
+从仓库根目录运行。下例只预览 Codex 技能安装。按需修改名单，确认后去掉 --preview。注册本地工具可另加 --mcp codex 或 --mcp zcode，须包含在所选客户端内。Codex 设置合并需 Python 3.11+。dsh 桌面扩展和 ZCode 依赖见[安装引导](agent-bridge/references/onboarding.md)。
+
+~~~powershell
+$g = 'agent-bridge/scripts/guide.py'
+python $g discover
+python $g install --target codex --mode desktop --preview
+~~~
+
+安装后可运行 `python $g doctor --target codex --loopback`。维护使用 upgrade、repair、uninstall，均支持指定 --target 和 --preview。卸载保留共享数据。模式偏好不会改变旧的授权规则。
+
+## 仅复制技能或直接运行
 
 需要 Python 3.10 或更高版本，运行依赖均来自 Python 标准库。解压整个 ZIP，在包含本文件的目录打开 PowerShell。以下示例沿用常见的本机数据目录；已有安装时，先从原技能的 `local.json` 读取 `home`，将 `$dataDir` 设为该路径即可继续使用原来的组号和历史。
 
 ```powershell
 $dataDir = Join-Path $env:USERPROFILE 'Documents\Codex\agent-bridge-data'
-python .\agent-bridge\scripts\install.py --target codex zcode dsh antigravity --home "$dataDir"
+python .\agent-bridge\scripts\install.py --target codex --home "$dataDir"
 ```
 
 `--target` 后只列出准备安装的宿主。安装器会为所选副本写入相同的数据路径。只从解压目录运行或查看版本时，也可直接使用下列入口。

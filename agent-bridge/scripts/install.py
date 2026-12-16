@@ -52,13 +52,16 @@ def install(source, destinations, home):
     installed = []
     for target in plans:
         target.mkdir(parents=True, exist_ok=True)
+        old = target/"local.json"
+        settings = json.loads(old.read_bytes()) if old.is_file() else {}
+        settings.update(config)
         hashes = {}
         for rel, src in files.items():
             dst = target / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
             hashes[rel] = digest(dst)
-        (target / "local.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (target / "local.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         hashes["local.json"] = digest(target / "local.json")
         (target / MARKER).write_text(json.dumps({"version": 1, "files": hashes}, indent=2) + "\n", encoding="utf-8")
         installed.append(str(target))

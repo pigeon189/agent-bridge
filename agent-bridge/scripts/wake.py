@@ -12,7 +12,7 @@ import uuid
 
 import candidates
 import desktop
-from bridge import Bridge, group_number
+from bridge import Bridge, group_number, local_config
 
 SCHEMA = desktop.SCHEMA + candidates.SCHEMA + """
 CREATE TABLE IF NOT EXISTS wake_rules(
@@ -243,7 +243,7 @@ def main():
             for key in ('session','cwd'):
                 sub.add_argument('--'+key,required=True)
             sub.add_argument('--candidate')
-            sub.add_argument('--mode',choices=desktop.MODES,default='desktop')
+            sub.add_argument('--mode',choices=desktop.MODES)
             sub.add_argument('--limit',type=int,default=1)
             sub.add_argument('--minutes',type=int,default=30)
     for name in ('status','pause','resume','once','run','start','stop'):
@@ -261,7 +261,7 @@ def main():
     sub.add_argument('--cwd',default=os.getcwd())
     sub.add_argument('--models',action='store_true')
     sub = subs.add_parser('new')
-    sub.add_argument('--mode',choices=['desktop','auto','background'],default='desktop')
+    sub.add_argument('--mode',choices=['desktop','auto','background'])
     sub.add_argument('name')
     sub.add_argument('--cwd',required=True)
     mode = sub.add_mutually_exclusive_group()
@@ -271,6 +271,10 @@ def main():
     sub.add_argument('path')
     subs.add_parser('candidates')
     a = parser.parse_args()
+    if a.action in ('bind','new') and not a.mode:
+        a.mode = local_config().get('mode','desktop')
+        if a.mode not in desktop.MODES or (a.mode=='manual' and a.action=='new'):
+            raise ValueError('当前偏好不允许自动新建，请明确指定 --mode')
     b = Bridge(a.home)
     db = b.db
     db.executescript(SCHEMA)

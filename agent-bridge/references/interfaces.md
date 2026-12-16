@@ -106,7 +106,7 @@ CLI 动作可用连字符；JSON/MCP 动作用下划线，如 `task_create`。
 
 ## MCP stdio（可选）
 
-已有 shell 工具的 agent 可立即用 CLI。要在宿主中直接显示工具，需用户允许后将以下启动信息加入该宿主的 MCP 配置。安装器不自动修改任何宿主配置。
+已有 shell 工具的 agent 可立即用 CLI。要在宿主中直接显示工具，需用户允许后将以下启动信息加入该宿主的 MCP 配置。基础 install.py 只复制技能。guide.py 在明确指定 --mcp 时可为所选 Codex、ZCode 添加缺失的本地工具条目。
 
 ```json
 {

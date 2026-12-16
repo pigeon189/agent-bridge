@@ -1,6 +1,6 @@
 ---
 name: agent-bridge
-description: 本机不同 harness 的 agent 按组号聊天、协商代码、跟踪任务和恢复协作。支持 Codex、ZCode、dsh 定向唤醒、增量收信、聊天式只读监控，以及组发起者汇总用户需求和最终交付。
+description: 本机不同 harness 的 agent 按组号聊天、协商代码、跟踪任务和恢复协作。支持安装引导、首次组队、Codex、ZCode、dsh 定向唤醒、增量收信、聊天式只读监控，以及组发起者汇总用户需求和最终交付。
 ---
 
 # Agent Bridge
@@ -8,6 +8,10 @@ description: 本机不同 harness 的 agent 按组号聊天、协商代码、跟
 桌面会话优先使用[桌面原生投递](references/desktop.md)。发起前用 desktop --cwd 核对宿主。accepted 只表示受理，勿自动重发、勿默认切换后台。
 
 参与者共用一个本机 SQLite 数据目录，各自保留独立身份。只启动用户授权的 harness。Windows 用 `<skill>\scripts\bridge.ps1`，其他系统用 `python3 <skill>/scripts/bridge.py`。Python 3.10+，仅需标准库。
+
+## 新手引导
+
+安装、增加客户端、升级或修复请先读[交互引导](references/onboarding.md)。优先使用当前宿主的原生提问工具，能合并就一次提交，等待真实答案再继续，已给出的选择不再询问。首次组队前从技能目录运行 `python scripts/guide.py intro`，按引导第 4 节处理。已有明确任务的用户无需重复填写表单。安装偏好不会开启付费授权。
 
 ## 建组或加入
 
