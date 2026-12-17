@@ -267,6 +267,7 @@ def main():
     mode = sub.add_mutually_exclusive_group()
     mode.add_argument('--message',help='提交新会话首条消息，可能计费')
     mode.add_argument('--probe',action='store_true',help='提交一次可能计费的连通测试')
+    subs.add_parser('zgrant',help='在 ZCode 中请求用户确认会话读写权限')
     sub = subs.add_parser('zconfig')
     sub.add_argument('path')
     subs.add_parser('candidates')
@@ -275,6 +276,10 @@ def main():
         a.mode = local_config().get('mode','desktop')
         if a.mode not in desktop.MODES or (a.mode=='manual' and a.action=='new'):
             raise ValueError('当前偏好不允许自动新建，请明确指定 --mode')
+    if a.action=='zgrant':
+        receipt=desktop.zcode({},op='grant')
+        print(json.dumps(receipt))
+        sys.exit(0 if receipt.get('status')=='granted' else 1)
     b = Bridge(a.home)
     db = b.db
     db.executescript(SCHEMA)

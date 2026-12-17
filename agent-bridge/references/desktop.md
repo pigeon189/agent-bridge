@@ -35,7 +35,7 @@ $cwd = (Get-Location).Path
 | background | 使用原 CLI。旧版已授权规则沿用此行为。 |
 | auto | 优先桌面。仅 dsh、ZCode 在确认离线且尚未提交时尝试后台。只有确认同一会话可由后台接管时才使用。Codex 不自动跨进程接管。 |
 
-accepted 仅表示宿主已受理，不等同于执行结束、已读或成功生成。不能根据超时重发。unknown 会保留记录并阻止再次调度，应检查原窗口。工作区或模型不符时停止，纠正后重新绑定。无可用网关时请先排查配置。桌面后台渲染可能受操作系统节流影响。
+accepted 仅表示宿主已受理，不等同于执行结束、已读或成功生成。不能根据超时重发。unknown 会保留记录并阻止再次调度，应检查原窗口。工作区或模型不符时停止，纠正后重新绑定。桌面离线时请检查宿主插件。桌面后台渲染可能受操作系统节流影响。
 
 ## dsh 宿主插件
 
@@ -48,9 +48,31 @@ dsh plugin --profile desktop add "file:$src" --offline --ignore-scripts
 
 首次安装或更新宿主插件后需启动或重新打开 Desktop 一次。不要移走本地包源。卸载使用 dsh plugin --profile desktop remove dsh-agent-bridge-host。插件使用宿主 sessionController 和 workspaceRegistry。它按用户名目录下 .agent-bridge-desktop/dsh 的心跳与短期请求文件通信，不开网络端口。请保护此目录，能写入其中的本机进程可以发起桌面提示。异常退出可能留有未清理的请求文件。使用同一用户账号，勿将该目录同步或共享。模型、凭据和思考强度由 Desktop 管理，候选中的 managed/headless 只影响后台路线。
 
-## ZCode
+## ZCode 原生扩展
 
-使用已配置的 [Suian Common 和 App MCP 库](https://github.com/ONEGAYI/ZCode-Plugins)，需要 Node.js 24+，保持现有网关和 ZCode Desktop 在线。读取本机市场源码目录的 control.mjs、sessions.mjs、common-client.mjs。可通过 BRIDGE_SUIAN_ROOT 指向兼容的可信 App MCP 源码目录。仅使用系统消息投递，不伪造发信会话。项目应已在桌面端登记。调用 zconfig 指定桌面 provider_config.json 路径，任务索引取同目录 tasks-index.sqlite。模型 ID 和思考档位须与目标相符。旧版独立 CLI 测试会话不自动出现在桌面端，请重新创建桌面会话。
+随附的 zcode-market/host 是 Agent Bridge 自己的 ZCode 扩展，仅使用宿主提供的 sessions、models、grants 和 Node 内置模块。要求 ZCode 扩展 API ^1.4.0、sessions 协议 1。已在 Windows 的 ZCode 3.15.3 上验证扩展加载与模型枚举。其他版本请先核对兼容性。不需要外部网关、手机远控、第三方插件或应用补丁。
+
+使用 ZCode 插件市场的本地目录来源，选择已安装技能下的 zcode-market，安装 Agent Bridge Desktop。也可直接使用客户端自带 CLI。下面假设技能已安装在默认位置，且 zcode 命令已在 PATH。未配置 PATH 时可用 node 加 ZCode 安装目录下的 resources/glm/zcode.cjs 替代 zcode。
+
+~~~powershell
+$skill = Join-Path $HOME '.zcode/skills/agent-bridge'
+$market = Join-Path $skill 'zcode-market'
+zcode plugins validate "$market/host"
+zcode plugins marketplace add "$market"
+zcode plugins install agent-bridge-desktop@agent-bridge-local
+~~~
+
+已有市场时使用 zcode plugins marketplace update agent-bridge-local 和 zcode plugins update agent-bridge-desktop@agent-bridge-local。按宿主要求重启一次。使用下面的命令向 ZCode 请求权限，由用户在客户端中确认。只申请 sessions.read 和 sessions.write，无需完全访问。
+
+~~~powershell
+python "$skill/scripts/wake.py" zgrant
+python "$skill/scripts/wake.py" desktop --cwd (Get-Location).Path
+python "$skill/scripts/wake.py" desktop --cwd (Get-Location).Path --models
+~~~
+
+请在已登记的本地项目主目录运行。若数据迁移过，用 wake.py zconfig 指定真实的 v2/provider_config.json。读取其同目录 tasks-index.sqlite 时仅以只读方式核对项目及会话。local-index 表示目录错误或索引不兼容，workspace 表示主目录不唯一或不匹配，not-granted 表示尚未批准会话权限。模型列表可独立读取，不能据此断言会话已获授权。新建与续话均走桌面原生接口，使用所选供应商、模型和思考档位。旧 CLI 会话不会自动迁移。桌面端拒绝、未授权或结果未知时不回退到后台。
+
+扩展通过当前用户目录 .agent-bridge-desktop/zcode 交换短时请求，未开放网络端口。仅在可信的单用户环境安装，能写此目录的本地进程可请求投递，避免共享或同步。异常退出可能残留请求文件。停用或卸载可在插件管理中操作，或执行 zcode plugins uninstall agent-bridge-desktop@agent-bridge-local。原有第三方插件不会被删除。
 
 ## Codex（实验）
 

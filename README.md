@@ -21,7 +21,7 @@
 
 ## 桌面实时投递
 
-参见 [Desktop 集成说明](agent-bridge/references/desktop.md)。新建和新绑定沿用安装偏好，未设置时使用桌面宿主，原有授权不变。支持 dsh 桌面插件、ZCode 的 Suian 网关。Codex 共享服务适配处于实验阶段。使用独立 CLI 时请显式追加 --mode background。
+参见 [Desktop 集成说明](agent-bridge/references/desktop.md)。新建和新绑定沿用安装偏好，未设置时使用桌面宿主，原有授权不变。支持 dsh 桌面插件、随附的 ZCode 原生扩展（扩展 API 1.4，需用户授权会话读写），两者都无需第三方网关。Codex 共享服务适配处于实验阶段。使用独立 CLI 时请显式追加 --mode background。
 
 ## 候选选择和会话创建
 
@@ -35,7 +35,7 @@
 
 ## 手动安装与维护
 
-从仓库根目录运行。下例只预览 Codex 技能安装。按需修改名单，确认后去掉 --preview。注册本地工具可另加 --mcp codex 或 --mcp zcode，须包含在所选客户端内。Codex 设置合并需 Python 3.11+。dsh 桌面扩展和 ZCode 依赖见[安装引导](agent-bridge/references/onboarding.md)。
+从仓库根目录运行。下例只预览 Codex 技能安装。按需修改名单，确认后去掉 --preview。注册本地工具可另加 --mcp codex 或 --mcp zcode，须包含在所选客户端内。Codex 设置合并需 Python 3.11+。dsh 桌面扩展和 ZCode 原生扩展见[安装引导](agent-bridge/references/onboarding.md)。
 
 ~~~powershell
 $g = 'agent-bridge/scripts/guide.py'

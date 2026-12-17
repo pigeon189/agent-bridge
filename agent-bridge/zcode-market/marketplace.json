@@ -1,0 +1,11 @@
+{
+  "name": "agent-bridge-local",
+  "plugins": [{
+    "name": "agent-bridge-desktop",
+    "displayName": "Agent Bridge Desktop",
+    "source": "./host",
+    "version": "0.1.1",
+    "description": "将本机 Agent Bridge 的定向消息交给 ZCode 会话。",
+    "category": "developer-tools"
+  }]
+}

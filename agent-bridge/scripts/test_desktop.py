@@ -73,3 +73,36 @@ class DesktopTests(unittest.TestCase):
             result=desktop.codex({'sid':'thread','cwd':self.b.home},'test')
         self.assertEqual(result['status'],'busy')
         self.assertEqual(p.stdin.write.call_count,3)
+
+    def test_zcode_index(self):
+        import sqlite3
+        index = self.b.home/'tasks-index.sqlite'
+        db = sqlite3.connect(index)
+        db.executescript("""
+            CREATE TABLE projects(project_id,host_id,deleted);
+            INSERT INTO projects VALUES ('p','local',0);
+            CREATE TABLE project_roots(project_id,root_path,is_primary);
+            CREATE TABLE tasks(project_id,task_id,host_id,deleted,archived,workspace_path,provider,model,meta_json);
+        """)
+        db.execute("INSERT INTO project_roots VALUES ('p',?,1)",(str(self.b.home),))
+        db.execute("INSERT INTO tasks VALUES ('p','sess_1','local',0,0,?,'glm','a/b',?)",
+                   (str(self.b.home),json.dumps(dict(thoughtLevel='max'))))
+        db.commit()
+        db.close()
+        r=dict(sid='sess_1',provider='a',model='b',effort='max')
+        self.assertEqual(desktop.zproject(index,self.b.home,r),dict(projectId='p'))
+        self.assertEqual(desktop.zproject(index,self.b.home.parent,r)['status'],'workspace')
+        self.assertEqual(desktop.zproject(index,self.b.home,dict(r,effort='low'))['status'],'model')
+        self.assertEqual(desktop.zproject(index,self.b.home,dict(r,sid='sess_2'))['status'],'session')
+
+    def test_zcode_model_intersection(self):
+        r=dict(cwd=self.b.home)
+        m=dict(provider='a',model='b',levels=['max'])
+        with patch.object(desktop,'heartbeat',return_value=dict(id='h')), patch.object(
+                desktop.candidates,'zconfig',return_value=self.b.home/'config.json'), patch.object(
+                desktop,'zproject',return_value={'projectId':'p'}), patch.object(desktop.candidates,
+                'catalog',return_value=[m,dict(m,provider='other')]), patch.object(desktop,
+                'exchange',return_value=dict(status='online',models=[dict(provider='a',model='b')])) as call:
+            self.assertEqual(desktop.zcode(r,op='models')['models'],[m])
+            self.assertEqual(desktop.zcode(dict(r,provider='a',model='b',effort='low'),'demo')['status'],'model')
+            self.assertEqual(call.call_count,1)

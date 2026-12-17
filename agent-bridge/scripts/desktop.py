@@ -2,6 +2,8 @@
 import json
 import os
 import shutil
+import sqlite3
+from contextlib import closing
 import subprocess
 import threading
 from pathlib import Path
@@ -11,6 +13,7 @@ import uuid
 import candidates
 
 DSH = Path.home()/'.agent-bridge-desktop'/'dsh'
+ZCODE = Path.home()/'.agent-bridge-desktop'/'zcode'
 MODES = ('desktop','auto','background','manual')
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS wake_modes(
@@ -19,25 +22,26 @@ CREATE TABLE IF NOT EXISTS wake_modes(
 """
 
 
+def heartbeat(folder):
+    try:
+        data=json.loads((folder/'host.json').read_bytes())
+        if data['version']==1 and 0<=time.time()-data['time']/1000<7:
+            return data
+    except (OSError,ValueError,KeyError,TypeError):
+        pass
+    return {}
+
+
 def available(client):
-    if client=='dsh':
-        try:
-            data=json.loads((DSH/'host.json').read_bytes())
-            return data['version']==1 and 0<=time.time()-data['time']/1000<7
-        except (OSError,ValueError,KeyError,TypeError):
-            return False
-    return False
+    return bool(heartbeat(DSH if client=='dsh' else ZCODE)) if client in ('dsh','zcode') else False
 
 
-def dsh(r,text,timeout=30):
-    if not available('dsh'):
-        return {'status':'offline'}
+def exchange(folder, body, timeout):
     key=uuid.uuid4().hex
-    req=DSH/(key+'.req')
-    reply=DSH/(key+'.req.reply')
-    tmp=DSH/(key+'.tmp')
-    body=dict(id=key,sid=r.get('sid'),cwd=str(Path(r['cwd']).resolve(strict=True)),
-              text=text,until=int((time.time()+timeout)*1000))
+    req=folder/(key+'.req')
+    reply=folder/(key+'.req.reply')
+    tmp=folder/(key+'.tmp')
+    body.update(id=key,until=int((time.time()+timeout)*1000))
     try:
         with tmp.open('x',encoding='utf8') as out:
             json.dump(body,out,ensure_ascii=False)
@@ -46,7 +50,7 @@ def dsh(r,text,timeout=30):
         while time.monotonic()<end:
             if reply.exists():
                 result=json.loads(reply.read_bytes())
-                if r.get('sid') and result.get('status')=='accepted' and result.get('sid')!=r['sid']:
+                if body.get('sid') and result.get('status')=='accepted' and result.get('sid')!=body['sid']:
                     return {'status':'unknown'}
                 return result
             time.sleep(.1)
@@ -56,19 +60,59 @@ def dsh(r,text,timeout=30):
             f.unlink(missing_ok=True)
 
 
+def dsh(r,text,timeout=30):
+    if not available('dsh'):
+        return {'status':'offline'}
+    return exchange(DSH,dict(sid=r.get('sid'),cwd=str(Path(r['cwd']).resolve(strict=True)),text=text),timeout)
+
+
+def zproject(index, cwd, request):
+    # 只查本机已登记的主目录与会话元数据。扩展还会通过宿主 API 复核。
+    with closing(sqlite3.connect(index.as_uri()+'?mode=ro',uri=True,timeout=2)) as db:
+        roots=db.execute("""SELECT p.project_id,r.root_path FROM projects p JOIN project_roots r
+            USING(project_id) WHERE p.host_id='local' AND p.deleted=0 AND r.is_primary=1""")
+        ids=[pid for pid,root in roots if Path(root).resolve()==cwd]
+        if len(ids)!=1:
+            return dict(status='workspace')
+        if request.get('sid'):
+            row=db.execute("""SELECT workspace_path,provider,model,json_extract(meta_json,'$.thoughtLevel')
+                FROM tasks WHERE project_id=? AND task_id=? AND host_id='local' AND deleted=0 AND archived=0""",
+                (ids[0],request['sid'])).fetchone()
+            if not row or Path(row[0]).resolve()!=cwd:
+                return dict(status='session')
+            if request.get('model'):
+                model=request['model']
+                provider=request['provider']
+                if not (row[2]==provider+'/'+model or (row[1],row[2])==(provider,model)) or (
+                        request.get('effort') and request['effort']!=row[3]):
+                    return dict(status='model')
+        return dict(projectId=ids[0])
 
 
 def zcode(r, text=None, op='send'):
-    config = candidates.zconfig()
-    node = shutil.which('node')
-    if not node:
-        return {'status':'unavailable'}
-    payload = {k:r.get(k) for k in ('cwd','sid','provider','model','effort')}
-    payload.update(data=str(config.parent.parent),text=text,op=op)
-    result = subprocess.run([node,str(Path(__file__).with_name('zdesktop.mjs'))],
-        input=json.dumps(payload).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-        timeout=65,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-    return json.loads(result.stdout)
+    host=heartbeat(ZCODE)
+    if not host.get('id'):
+        return {'status':'offline'}
+    if op=='grant':
+        return exchange(ZCODE,dict(host=host['id'],op='grant'),120)
+    cwd=Path(r['cwd']).resolve(strict=True)
+    try:
+        info=zproject(candidates.zconfig().parent/'tasks-index.sqlite',cwd,r)
+        if 'status' in info:
+            return info
+        catalog=candidates.catalog('zcode') if op=='models' or r.get('model') else []
+    except (sqlite3.Error,ValueError,OSError,KeyError):
+        return dict(status='unavailable',code='local-index')
+    if r.get('model') and not any((m['provider'],m['model'])==(r['provider'],r['model']) and
+            (not r.get('effort') or r['effort'] in m['levels']) for m in catalog):
+        return dict(status='model')
+    payload={k:r.get(k) for k in ('sid','provider','model','effort')}
+    payload.update(info,host=host['id'],cwd=str(cwd),text=text,op=op)
+    result=exchange(ZCODE,payload,30 if op=='send' else 10)
+    if op=='models' and result.get('status')=='online':
+        live={(m['provider'],m['model']) for m in result['models']}
+        result['models']=[m for m in catalog if (m['provider'],m['model']) in live]
+    return result
 
 
 def codex(r, text=None):

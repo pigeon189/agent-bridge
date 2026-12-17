@@ -35,7 +35,7 @@ pause 阻止新批次，stop 还会让调度器退出。两者都不强杀在途
 
 ## 运行与故障
 
-- 使用 codex exec resume 的只读模式、dsh headless 的 read-only、ZCode CLI 的 plan。不会自动放宽文件写入权限，不保证桌面窗口即时刷新。CLI 可能与桌面有不同的模型配置。ZCode 需要 Node.js，默认安装资源目录 E:\ZCode\resources，可用 ZCODE_RESOURCES 覆盖。若 CLI 缺少相邻的内置服务商目录，会复制 CLI 和内置目录文件至共享数据下 wake-runtime。未启用 Suian App MCP。Windows dsh 默认安装于 E:\DSH-Windows，可用 DSH_INSTALL_DIR 覆盖。安装目录变量在启动调度器前设置。
+- 使用 codex exec resume 的只读模式、dsh headless 的 read-only、ZCode CLI 的 plan。不会自动放宽文件写入权限，不保证桌面窗口即时刷新。CLI 可能与桌面有不同的模型配置。ZCode 需要 Node.js，默认安装资源目录 E:\ZCode\resources，可用 ZCODE_RESOURCES 覆盖。若 CLI 缺少相邻的内置服务商目录，会复制 CLI 和内置目录文件至共享数据下 wake-runtime。Windows dsh 默认安装于 E:\DSH-Windows，可用 DSH_INSTALL_DIR 覆盖。安装目录变量在启动调度器前设置。
 - Codex 和 dsh 使用标准输入附上最早 10 条通知的前 3000 字，完整内容按原身份 sync。ZCode 需自行 sync。处理后由接收方按确切 ID 确认，调度器不会代为 ACK。新一轮启动不代表任务完成。
 - returned 表示 CLI 正常返回。credentials 检查 headless 账户，balance 检查套餐，unavailable 检查目录和程序。出错后该会话现有额度归零。超时或崩溃遗留的 unknown、running 会阻止自动重投。先核实原会话和进程是否已结束，再运行 & $wake resolve '<batch>' 解除拦截。请手动 sync 处理未读消息，重新授权只接收新消息。不要直接重发付费任务。
 

@@ -1,6 +1,6 @@
 {
   "release": "2.0.0",
-  "validated_on": "2026-12-16",
+  "validated_on": "2026-12-17",
   "platform": "win32",
   "python": "3.12.9",
   "passed": true,
@@ -10,11 +10,12 @@
     "monitor": 13,
     "wake": 7,
     "candidates": 5,
-    "desktop": 6,
+    "desktop": 8,
     "dsh_host": 4,
-    "guide": 11
+    "guide": 11,
+    "zcode_host": 6
   },
-  "total_tests": 77,
+  "total_tests": 85,
   "method": "python -m unittest discover -s agent-bridge/scripts -v && node --test agent-bridge/scripts/test_host.mjs",
   "scope": "隔离测试，不包含真实模型调用。"
 }

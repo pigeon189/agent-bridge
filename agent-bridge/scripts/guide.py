@@ -82,10 +82,9 @@ def inspect(client):
             host = root/'profiles/desktop/node_modules/dsh-agent-bridge-host/package.json'
             info['desktop'] = '在线' if desktop.available('dsh') else ('已安装，待启动' if host.is_file() else '需桌面插件')
         if client=='zcode':
-            base = root/'cli/plugins'
-            lib = Path(os.getenv('BRIDGE_SUIAN_ROOT') or base/'marketplaces/suian-zcode-plugins/suian-zcode-app-mcp')
-            info['desktop'] = '待验证网关' if shutil.which('node') and (base/'installed_plugins.json').is_file() and all(
-                (lib/(n+'.mjs')).is_file() for n in ['control','sessions','common-client']) else '需检查 Node 和 Suian'
+            host = root/'cli/plugins/cache/agent-bridge-local/agent-bridge-desktop'
+            info['desktop'] = '在线，需核对授权' if desktop.available('zcode') else (
+                '已缓存，待检查启用状态' if host.is_dir() else '需安装随附的 ZCode 桌面扩展')
         if client=='codex':
             info['desktop'] = '实验性，需实测'
         if client=='antigravity':
@@ -316,7 +315,10 @@ def main():
                     cfg = Path(v['home'])/'zcode-provider-path.txt'
                     if cfg.is_file():
                         os.environ['ZCODE_PERSONAL_PROVIDER_CONFIG_FILE'] = cfg.read_text(encoding='utf8')
-                v['connection'] = desktop.check(c,str(Path(a.cwd).resolve(strict=True))).get('status')
+                check = desktop.check(c,str(Path(a.cwd).resolve(strict=True)))
+                v['connection'] = check.get('status')
+                if check.get('code'):
+                    v['reason'] = check['code']
         return result
     if a.action=='intro':
         from bridge import data_home

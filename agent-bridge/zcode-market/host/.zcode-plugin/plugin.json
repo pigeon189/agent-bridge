@@ -1,0 +1,12 @@
+{
+  "name": "agent-bridge-desktop",
+  "version": "0.1.1",
+  "description": "通过 ZCode 原生会话接口接收本机 Agent Bridge 的请求。只在可信的单用户电脑启用。",
+  "extension": {
+    "engines": {"zcode": "^1.4.0"},
+    "main": "./index.mjs",
+    "activationEvents": ["onAvailable"],
+    "protocols": {"sessions": 1},
+    "grants": ["sessions.read", "sessions.write"]
+  }
+}
